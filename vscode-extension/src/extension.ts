@@ -64,6 +64,9 @@ class Inspector implements vscode.TreeDataProvider<Node>, vscode.Disposable {
         command('dismiss', (entry?: Entry) => {
             if (entry && isEntry(entry)) {
                 this.model.remove(entry.id);
+                if (this.latest?.id === entry.id) {
+                    this.latest = undefined;
+                }
                 this.update();
             }
         });
@@ -135,6 +138,9 @@ class Inspector implements vscode.TreeDataProvider<Node>, vscode.Disposable {
     }
 
     private schedule() {
+        if (this.stopped) {
+            return;
+        }
         clearTimeout(this.timer);
         this.timer = setTimeout(() => void this.refresh(), 200);
     }
@@ -147,7 +153,11 @@ class Inspector implements vscode.TreeDataProvider<Node>, vscode.Disposable {
             this.rerun = true;
             return this.running;
         }
-        this.running = this.scan().catch(error => this.issues.appendLine(String(error))).finally(() => {
+        this.running = this.scan().catch(error => {
+            if (!this.stopped) {
+                this.issues.appendLine(String(error));
+            }
+        }).finally(() => {
             this.running = undefined;
             if (this.rerun) {
                 this.rerun = false;
@@ -195,18 +205,21 @@ class Inspector implements vscode.TreeDataProvider<Node>, vscode.Disposable {
             }
             const tail = this.files.get(file) ?? new Tail();
             try {
-                if (!(await lstat(file)).isFile() || !await resolveSource(root.uri.fsPath, file, {})) {
+                const canonical = await resolveSource(root.uri.fsPath, file, {});
+                if (!(await lstat(file)).isFile() || !canonical) {
+                    this.files.delete(file);
+                    this.model.removeFile(file);
                     continue;
                 }
-                await tail.read(file, () => this.model.removeFile(file), (record, live) => {
-                    if (this.model.add(record, file, root.uri.fsPath, live, maximum) && live) {
+                await tail.read(canonical, () => this.model.removeFile(file), (record, live) => {
+                    if (!this.stopped && this.model.add(record, file, root.uri.fsPath, live, maximum) && live) {
                         added++;
                     }
                 });
                 this.files.set(file, tail);
                 this.badFiles.delete(file);
             } catch (error) {
-                if (!this.badFiles.has(file)) {
+                if (!this.stopped && !this.badFiles.has(file)) {
                     this.issues.appendLine(`Cannot read ${file}: ${String(error)}`);
                     this.badFiles.add(file);
                 }
@@ -226,7 +239,8 @@ class Inspector implements vscode.TreeDataProvider<Node>, vscode.Disposable {
             return;
         }
         const entries = this.model.all();
-        this.view.description = this.filter || undefined;
+        const latestTime = entries.at(-1)?.record.time;
+        this.view.description = this.filter || latestTime;
         this.view.message = entries.length
             ? `${entries.length} indexed · ${new Set(entries.map(entry => entry.group)).size} groups`
             : this.files.size ? 'Waiting for complete JSONL records.' : undefined;
@@ -404,8 +418,11 @@ class Inspector implements vscode.TreeDataProvider<Node>, vscode.Disposable {
 
     private markdown(entry: Entry) {
         const body = this.report(entry);
-        const runs = body.match(/`+/g) ?? [];
-        const fence = '`'.repeat(Math.max(2, ...runs.map(run => run.length)) + 1);
+        let longest = 2;
+        for (const run of body.matchAll(/`+/g)) {
+            longest = Math.max(longest, run[0].length);
+        }
+        const fence = '`'.repeat(longest + 1);
         return `## Python exception\n\n${fence}text\n${body}\n${fence}\n`;
     }
 

@@ -29,7 +29,10 @@ DEFAULT_LOCALS = LocalOptions()
 
 
 def inspect_locals(frame, options):
-    pattern = re.compile("|".join((_DEFAULT, *options.sensitive_patterns)), re.I)
+    patterns = tuple(re.compile(pattern, re.I) for pattern in (_DEFAULT, *options.sensitive_patterns))
+
+    def sensitive(name):
+        return any(pattern.search(name) for pattern in patterns)
     active = set()
 
     def render(value, depth, budget):
@@ -62,7 +65,7 @@ def inspect_locals(frame, options):
                     key, item = entry
                     hidden = type(key) not in (str, int, float, bool, type(None))
                     if type(key) is str:
-                        hidden = len(key) > options.max_length or pattern.search(key)
+                        hidden = len(key) > options.max_length or sensitive(key)
                     part = ("<key>" if hidden and type(key) is not str else
                             render(key, depth + 1, budget))
                     part += ": " + ("<redacted>" if hidden else render(item, depth + 1, budget))
@@ -80,7 +83,7 @@ def inspect_locals(frame, options):
     result = {}
     for name, value in islice(frame.f_locals.items(), options.max_variables):
         try:
-            representation = ("<redacted>" if pattern.search(name) else
+            representation = ("<redacted>" if sensitive(name) else
                               render(value, 0, options.max_length))
         except Exception:
             representation = "<unavailable>"

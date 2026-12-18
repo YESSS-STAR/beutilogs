@@ -66,8 +66,7 @@ def _print(text, stream):
     print(text, file=stream)
 
 
-def report(exc=None, *, stream=None, include_locals=True, color=None, unicode=None, **options):
-    """Print and return a report. Stream failures are reported to the original stderr."""
+def _report(exc=None, *, stream=None, include_locals=True, color=None, unicode=None, **options):
     stream = sys.stderr if stream is None else stream
     text = "beutilogs: report unavailable"
     try:
@@ -77,7 +76,14 @@ def report(exc=None, *, stream=None, include_locals=True, color=None, unicode=No
         _print(text, stream)
     except Exception as error:
         _warning(error, "terminal output")
-    return text
+        return text, False
+    return text, True
+
+
+def report(exc=None, *, stream=None, include_locals=True, color=None, unicode=None, **options):
+    """Print an exception report and return its text."""
+    return _report(exc, stream=stream, include_locals=include_locals, color=color,
+                   unicode=unicode, **options)[0]
 
 
 def _write(path, record, max_bytes, backups):

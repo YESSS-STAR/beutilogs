@@ -125,7 +125,7 @@ def render(data, *, color, unicode):
                 output.append(f"{marker} {entry['line']:>4} | {_clean(entry['source'])}")
             output.append("Source shown from the current file or line cache (unverified).")
         else:
-            output.append("Source unavailable (location uncertain). <source unavailable>")
+            output.append("<source unavailable at the recorded line (location uncertain)>")
         if data["recovered_line"] is not None:
             output.append(f"Instruction offset maps traceback line {data['recovered_line']} to {where['line']}.")
         if data["locals"]:

@@ -2,6 +2,7 @@
 
 import linecache
 import os
+import stat
 import sys
 import tokenize
 
@@ -28,7 +29,8 @@ class SourceResolver:
         if filename.startswith("<"):
             return linecache.getlines(filename)
         try:
-            if os.path.getsize(filename) > 2_000_000:
+            metadata = os.stat(filename)
+            if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > 2_000_000:
                 return []
             with tokenize.open(filename) as source:
                 return source.read(2_000_001).split("\n")
@@ -58,7 +60,7 @@ class SourceResolver:
                     if cached and os.stat(path).st_mtime_ns > os.stat(cached).st_mtime_ns:
                         source = ""
                         confidence = "uncertain"
-                except OSError:
+                except (OSError, TypeError):
                     pass
         context = [] if not source else [
             {"line": index, "source": self._readline(path, index)}

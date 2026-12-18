@@ -3,7 +3,7 @@
 import sys
 import threading
 
-from .api import log, report
+from .api import _report, log
 
 _lock = threading.RLock()
 _running = threading.local()
@@ -25,8 +25,8 @@ def install(*, stream=None, path=None, include_locals=None, **options):
             if path is not None:
                 return "write_error" not in log(
                     exc, path, include_locals=include_locals, stream=stream, **options)
-            report(exc, stream=stream, include_locals=include_locals is not False, **options)
-            return True
+            _, written = _report(exc, stream=stream, include_locals=include_locals is not False, **options)
+            return written
 
         def handle(exc_type, exc, fallback, builtin, args, enabled):
             if getattr(_running, "active", False):
@@ -41,10 +41,15 @@ def install(*, stream=None, path=None, include_locals=None, **options):
                 finally:
                     _running.active = False
             fallback = _active(fallback)
+            if hasattr(fallback, "_beutilogs_previous"):
+                return fallback(*args)
+            _running.active = True
             try:
                 fallback(*args)
             except Exception:
                 builtin(*args)
+            finally:
+                _running.active = False
 
         def hook(exc_type, exc, tb):
             handle(exc_type, exc, previous, sys.__excepthook__, (exc_type, exc, tb),
