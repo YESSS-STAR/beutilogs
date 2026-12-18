@@ -27,12 +27,18 @@ export async function resolveSource(root: string, reported: string, mapping: Rec
         return;
     }
     try {
-        const absolute = path.resolve(root, candidate.replace(/\\/g, '/'));
-        if (!within(root, absolute)) {
+        const normalizedCandidate = candidate.replace(/\\/g, '/');
+        const absolute = path.resolve(root, normalizedCandidate);
+        if (!path.isAbsolute(normalizedCandidate) && !within(root, absolute)) {
             return;
         }
-        const canonical = await realpath(absolute);
+        // Keep Windows network paths on the workspace's own drive or share.
+        if (process.platform === 'win32' &&
+            path.parse(absolute).root.toLowerCase() !== path.parse(root).root.toLowerCase()) {
+            return;
+        }
         const canonicalRoot = await realpath(root);
+        const canonical = await realpath(absolute);
         if (within(canonicalRoot, canonical) && (await stat(canonical)).isFile()) {
             return canonical;
         }

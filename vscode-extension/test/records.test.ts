@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { appendFile, mkdir, mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import * as path from 'node:path';
 import { test } from 'node:test';
@@ -64,6 +64,10 @@ test('workspace mappings and traversal rejection', async () => {
         if (process.platform !== 'win32') {
             await symlink(path.join(root, 'private.py'), path.join(project, 'outside.py'));
             assert.equal(await resolveSource(project, 'outside.py', {}), undefined);
+            const alias = path.join(root, 'alias');
+            await symlink(project, alias, 'dir');
+            assert.equal(await resolveSource(alias, file, {}), await realpath(file));
+            assert.equal(await resolveSource(project, path.join(alias, 'app.py'), {}), await realpath(file));
         }
     } finally {
         await rm(root, { recursive: true, force: true });
