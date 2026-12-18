@@ -65,6 +65,8 @@ Exception messages, arbitrary strings, tags, source and paths can contain secret
 
 ## VS Code
 
+![The VS Code explorer with a real Python KeyError open at its source line](docs/assets/error-inspector.png)
+
 Download the `.vsix` from a published [GitHub release](https://github.com/YESSS-STAR/beutilogs/releases), or build it from the checkout with `npm ci` and `npm run package` from `vscode-extension/`.
 In the Extensions view, open the **…** menu and select **Install from VSIX**.
 The command line equivalent is `code --install-extension beutilogs-0.1.0.vsix`.
