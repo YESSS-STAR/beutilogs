@@ -41,13 +41,7 @@ The traceback’s saved instruction offset is used to find the runtime line. A r
 
 ## JSONL schema version 2
 
-Each UTF-8 line is one JSON object. Legacy readers can keep using `time` (UTC ISO 8601), `type`, `message`, `where` (nullable), `recovered_line` (nullable), and `locals` (a mapping of names to display strings). `where` retains `file`, `line`, `function`, and `source` and adds confidence and source context fields. `recovered_line` records the original line only when the saved instruction offset identifies a different runtime line.
-
-- `schema_version` is `2`. Legacy records may have no version.
-- `event_id` is a per-write UUID and `fingerprint` is a deterministic hash of the exception type, selected frame, and lightly normalized message. Absolute paths can produce different fingerprints across machines.
-- `severity` defaults to `error`. `tags` accepts JSON-serializable application metadata.
-- `frames` lists the root exception’s frames in traceback order. `exception_chain` uses node IDs, parent IDs, and relations for causes, visible contexts, and group members. Parent `0` represents the root. Shared and cyclic nodes carry `reference`. Structured traversal is bounded to 64 chain nodes.
-- `explanation` contains optional rule-based investigation guidance. It is available without a network service.
+See the [JSONL reference](jsonl.md) for field definitions and legacy compatibility.
 
 ```python
 for event in beutilogs.read_records("logs/beutilogs.jsonl"):
