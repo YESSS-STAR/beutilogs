@@ -1,4 +1,4 @@
-"""Demo: ``python -m beutilogs`` — shows why the line number usually lies."""
+"""Demonstrate terminal exception reporting with ``python -m beutilogs``."""
 
 import sys
 

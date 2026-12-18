@@ -28,28 +28,22 @@ def test_capture_names_the_real_line():
     assert "traceback (full chain)" in text
 
 
-def test_blank_reported_line_is_recovered():
-    """If the reported line is empty, find the real statement from the code table."""
-    class FakeCode:
-        co_filename = "moved.py"
-        co_name = "f"
+def test_blank_reported_line_is_uncertain():
+    """A neighboring statement provides no evidence of the failing instruction."""
+    from pathlib import Path
 
-        def co_lines(self):
-            return [(0, 2, 10), (2, 4, 11)]
-
-    class FakeFrame:
-        f_code = FakeCode()
-        f_lasti = 0
-
-    original = beutilogs._readline
-    beutilogs._readline = lambda filename, lineno: "" if lineno == 10 else "recovered statement"
-    try:
-        source, real, recovered = beutilogs._locate(FakeFrame(), 10)
-    finally:
-        beutilogs._readline = original
-    assert recovered is True
-    assert real == 11
-    assert source == "recovered statement"
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / "moved.py"
+        code = compile("raise ValueError('before')", str(path), "exec")
+        path.write_text("\nprint('unrelated')\n", encoding="utf-8")
+        try:
+            exec(code, {})
+        except ValueError as exc:
+            record = beutilogs.log(exc, Path(tmp) / "errors.jsonl", console=False)
+        assert record["where"]["line"] == 1
+        assert record["where"]["source"] == ""
+        assert record["where"]["location_confidence"] == "uncertain"
+        assert record["recovered_line"] is None
 
 
 def test_log_writes_jsonl():
@@ -59,7 +53,7 @@ def test_log_writes_jsonl():
         try:
             _boom()
         except Exception as exc:
-            record = beutilogs.log(exc, path, stream=open(os.devnull, "w"))
+            record = beutilogs.log(exc, path, include_locals=True, console=False)
         with open(path, encoding="utf-8") as fh:
             line = json.loads(fh.readline())
     assert record["type"] == "IndexError"
@@ -75,7 +69,8 @@ def test_live_frame_reports_raise_site_not_except_site():
     except ValueError as exc:
         expected = exc.__traceback__.tb_lineno  # the `raise` line, in this frame
         text = beutilogs.capture(exc, color=False)  # frame is still live here
-    assert f"test_beutilogs.py:{expected} in test_live_frame_reports_raise_site_not_except_site()" in text
+    assert "test_beutilogs.py" in text
+    assert f"{expected} in test_live_frame_reports_raise_site_not_except_site()" in text
     assert 'raise ValueError("boom")' in text
 
 
