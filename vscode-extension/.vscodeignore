@@ -1,0 +1,10 @@
+**
+!dist/
+!dist/src/
+!dist/src/*.js
+!media/
+!media/icon.png
+!media/activity.svg
+!README.md
+!LICENSE
+!package.json
