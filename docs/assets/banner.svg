@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="220" viewBox="0 0 1000 220" role="img" aria-labelledby="title">
+  <title id="title">beutilogs — Python Error Inspector</title>
+  <rect width="1000" height="220" rx="24" fill="#171522"/>
+  <rect x="38" y="42" width="136" height="136" rx="32" fill="#29243e"/>
+  <path d="M93 72c-13 0-15 9-15 18v8c0 8-5 12-12 12 7 0 12 4 12 12v8c0 9 2 18 15 18" fill="none" stroke="#a68aff" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="117" cy="104" r="20" fill="none" stroke="#78def0" stroke-width="7"/>
+  <path d="m131 119 16 17" stroke="#78def0" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="117" cy="104" r="5" fill="#fd7089"/>
+  <text x="207" y="112" fill="#f4f0ff" font-family="system-ui,sans-serif" font-size="62" font-weight="700">beutilogs</text>
+  <text x="210" y="153" fill="#c4b9e3" font-family="system-ui,sans-serif" font-size="26">Python Error Inspector</text>
+</svg>

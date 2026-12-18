@@ -1,0 +1,41 @@
+name: Publish to PyPI
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Published GitHub release tag (for example v0.2.0)
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  fetch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = false
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" -p '*.whl' -p '*.tar.gz' -p SHA256SUMS -D dist
+          cd dist
+          awk '$2 ~ /\.(whl|tar\.gz)$/' SHA256SUMS | sha256sum -c -
+          rm SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: python-release
+          path: dist/
+  publish:
+    needs: fetch
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: python-release
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

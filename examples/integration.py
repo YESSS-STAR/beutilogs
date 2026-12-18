@@ -6,25 +6,15 @@ Requires nothing beyond beutilogs and the standard library.
 """
 
 import logging
-import sys
 
 import beutilogs
 
 
 # --- 1. Route stdlib `logging` errors through the pretty report ------------- #
-class BeutilogsHandler(logging.Handler):
-    """Attach to any logger so every logged exception gets a full report."""
-
-    def emit(self, record):
-        if record.exc_info:
-            exc = record.exc_info[1]
-            sys.stderr.write(beutilogs.capture(exc, color=False) + "\n")
-
-
 def demo_logging():
     logging.basicConfig(level=logging.ERROR, format="%(levelname)s %(message)s")
     log = logging.getLogger("app")
-    log.addHandler(BeutilogsHandler())
+    log.addHandler(beutilogs.BeutilogsHandler())
     try:
         {}["missing"]
     except Exception:

@@ -1,0 +1,23 @@
+name: Bug report
+description: Report an issue with the Python package or extension
+body:
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and operating system
+      placeholder: Python, beutilogs, VS Code, extension and OS
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include a minimal example with credentials, private paths, and production data removed.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+    validations:
+      required: true

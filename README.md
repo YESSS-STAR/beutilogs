@@ -1,204 +1,87 @@
 # beutilogs
 
-> **Error logging that points at the line that actually broke — not a blank one.**
+![beutilogs banner](docs/assets/banner.svg)
 
-[![PyPI](https://img.shields.io/badge/pypi-beutilogs-blue)](https://pypi.org/project/beutilogs/)
-[![Python](https://img.shields.io/badge/python-3.10%2B-blue)]()
-[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![Dependencies](https://img.shields.io/badge/dependencies-none-brightgreen)]()
+[![CI](https://github.com/YESSS-STAR/beutilogs/actions/workflows/ci.yml/badge.svg)](https://github.com/YESSS-STAR/beutilogs/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](pyproject.toml)
+[![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-Python's default traceback is usually right, and occasionally *confidently wrong*.
-You get `File "app.py", line 42` — you open line 42 and there is **nothing there**:
-a blank line, a comment, or code that has moved since the process started. You then
-burn ten minutes finding the real bug.
+Inspect Python exceptions in your terminal or in VS Code. The Python library
+adds source context, configurable entry-point hooks, and structured JSONL logging.
+The editor extension groups recurring errors and takes you to the recorded source.
 
-`beutilogs` refuses to do that. It rebuilds the error report from the **live frame**,
-so it can only show you a line that really exists.
+## Quick start
 
-```console
-$ pip install beutilogs
-$ python -m beutilogs      # see the before/after for yourself
-```
-
----
-
-## What the default logger shows
-
-```python
-def buggy():
-    items = {"a": 1, "b": 2}
-    return items["c"]
-```
-
-```text
-Traceback (most recent call last):
-  File "app.py", line 15, in main
-    buggy()
-  File "app.py", line 10, in buggy
-    return items["c"]
-KeyError: 'c'
-```
-
-Correct — but you still have to *read* four lines, find the deepest one, and guess
-which local mattered. And under a stale `.pyc`, a moved file, or a bundled app, that
-`line 10` may point at an empty line.
-
-## What beutilogs shows
+Create a virtual environment with `python -m venv .venv`. Activate it with
+`source .venv/bin/activate` on macOS and Linux or `.\.venv\Scripts\Activate.ps1`
+in PowerShell. Install the published Python package when available.
 
 ```console
-╭─ beutilogs | KeyError ──────────────────────────────╮
-│ KeyError                                            │
-│ 'c'                                                 │
-│ bug here -> src\beutilogs\__main__.py:10 in buggy() │
-╰─────────────────────────────────────────────────────╯
-  10 |     return items["c"]  # KeyError raised right here
-           ▲
-locals:
-  items = {'a': 1, 'b': 2}
-traceback (full chain):
-Traceback (most recent call last):
-  File "src\beutilogs\__main__.py", line 15, in main
-    buggy()
-  File "src\beutilogs\__main__.py", line 10, in buggy
-    return items["c"]
-KeyError: 'c'
+python -m pip install beutilogs
+python -m beutilogs
 ```
 
-One glance: **what** failed, **where** (the real line, with a caret), **why**
-(the locals at that frame), and the **full chain** if there was one.
+For development or a release candidate, install a downloaded wheel with
+`python -m pip install /path/to/beutilogs-0.2.0-py3-none-any.whl`, or run
+`python -m pip install .` from this checkout.
 
----
-
-## Why the line number can be wrong — and how beutilogs fixes it
-
-| Default traceback | beutilogs |
-| --- | --- |
-| Trusts `linecache`, which can be stale | Reads the source from disk fresh; the traceback's own line number stays authoritative, so a caught-and-re-logged error blames the `raise` line, not the `except` line |
-| Prints an empty line if the source moved | Recovers the real statement from the code object's line table and flags it as recovered |
-| Shows a blurry wall of frames | Names one **culprit** frame (`bug here ->`), skipping library/`<frozen>` internals |
-| Leaves you to scroll and `print()` | Shows the culprit's **locals** inline |
-| Drops chain context in custom handlers | Keeps `raise ... from ...`, `__context__`, and `ExceptionGroup`s intact |
-| Advisory only | Can write structured **JSON lines** for real log pipelines |
-
----
-
-## Usage
-
-### Log any exception
+Save this as `demo.py` in your project and run `python demo.py` from its root.
 
 ```python
 import beutilogs
 
-try:
-    run_job()
-except Exception as exc:
-    beutilogs.log(exc, path="errors.jsonl")   # pretty report + one JSON line
+beutilogs.install(path="beutilogs.jsonl")
+
+def main():
+    values = [1, 2, 3]
+    print(values[99])
+
+if __name__ == "__main__":
+    main()
 ```
 
-`beutilogs.report(exc)` prints the pretty report only.
-`beutilogs.capture(exc)` returns it as a string (handy for tests and web responses).
+## Python API
 
-### Stop losing uncaught errors
-
-```python
-import beutilogs
-
-beutilogs.install(path="errors.jsonl")   # sys.excepthook + threading.excepthook
-```
-
-Every uncaught exception — in the main thread or a worker thread — now goes
-through beutilogs. `KeyboardInterrupt` and `SystemExit` keep their normal behaviour.
-`install()` returns an `uninstall()` callable.
-
-### Watch one function
-
-```python
-@beutilogs.watch
-def charge_card(order):
-    ...
-```
-
-Reports the error, then re-raises it unchanged. Works on `async def` too.
-
-**Full integration guide** — logging module, Flask/FastAPI/Django, async loops,
-JSON lines, rotation, production checklist: [`docs/integration.md`](docs/integration.md)
-(and a runnable [`examples/integration.py`](examples/integration.py)).
-
----
-
-## API
-
-| Function | Purpose |
+| API | Behavior |
 | --- | --- |
-| `capture(exc=None, *, include_locals=True, color=None, unicode=True) -> str` | Formatted report as a string |
-| `report(exc=None, *, stream=None, include_locals=True, color=None, unicode=None) -> str` | Print the report (default `stderr`) and return it |
-| `log(exc=None, path="beutilogs.jsonl", *, include_locals=True, stream=None) -> dict` | Print + append a JSON record; returns the record |
-| `install(*, stream=None, path=None, include_locals=True) -> callable` | Hook uncaught exceptions; returns `uninstall` |
-| `watch(func)` | Decorator: report, then re-raise |
+| `capture(exc=None)` | Return a formatted report for an exception or the active exception |
+| `report(exc=None)` | Print the report and return its text |
+| `log(exc=None, path="beutilogs.jsonl")` | Append a structured record and optionally print it |
+| `install(path=None)` | Install main-thread and thread hooks and return a restorative callable |
+| `@watch` | Report exceptions crossing a function, coroutine, or generator boundary |
+| `BeutilogsHandler` | Add reporting to a stdlib logger for records carrying `exc_info` |
+| `read_records(path)` | Read complete legacy and v2 JSONL records |
 
-Details that matter:
+The selected application frame helps orient the investigation. The report keeps
+traceback frames and chain information, including exception-group members on
+Python 3.11+. A displayed source snippet comes from the current file or line
+cache. Missing or known stale source is marked uncertain. Rules for common
+exceptions run locally and suggest possible causes.
 
-- **No dependencies.** Standard library only.
-- **Never crashes while reporting.** If the output stream is a cp1252 console, it
-  degrades to ASCII box characters instead of raising `UnicodeEncodeError`.
-- **Respects `NO_COLOR`** and only colours a real TTY.
-- `exc=None` means "the exception currently being handled" (`sys.exc_info()`).
+Disk locals are opt-in with `include_locals=True`. Terminal reports can disable
+locals with `include_locals=False`. Both paths accept `LocalOptions` for depth,
+size and custom sensitive-name limits. Review records before sharing them.
+Exception messages, arbitrary strings, tags, source and paths can contain secrets.
 
-### The JSON record
+## VS Code
 
-```json
-{
-  "time": "2025-01-01T00:00:00+00:00",
-  "type": "KeyError",
-  "message": "'c'",
-  "where": {"file": "app.py", "line": 10, "function": "buggy", "source": "    return items[\"c\"]"},
-  "recovered_line": null,
-  "locals": {"items": "{'a': 1, 'b': 2}"}
-}
-```
+![The VS Code explorer with a real Python KeyError open at its source line](docs/assets/error-inspector.png)
 
-`recovered_line` is set when the reported line was empty and beutilogs corrected it.
+Download the `.vsix` from a published [GitHub release](https://github.com/YESSS-STAR/beutilogs/releases), or build it from the checkout with `npm ci` and `npm run package` from `vscode-extension/`.
+In the Extensions view, open the **…** menu and select **Install from VSIX**.
+The command line equivalent is `code --install-extension beutilogs-0.1.0.vsix`.
 
----
+Open and trust the project, then click the beutilogs activity bar icon. Expand a
+group and select an occurrence to inspect its details and open the source.
+The extension reads files produced by explicitly instrumented Python processes.
 
-## Tests
+The [extension guide](vscode-extension/README.md) covers filters, live
+diagnostics, path mappings, VS Code Remote, VSCodium and Bazzite/Flatpak.
 
-No framework required:
+## Documentation
 
-```console
-$ python tests/test_beutilogs.py
-ok  test_blank_reported_line_is_recovered
-ok  test_capture_names_the_real_line
-ok  test_huge_local_does_not_blow_up_the_report
-ok  test_live_frame_reports_raise_site_not_except_site
-ok  test_log_writes_jsonl
-ok  test_missing_source_is_labelled_not_faked
-ok  test_watch_reports_and_reraises
-ok  test_watch_supports_async_functions
-8 passed
-```
-
----
-
-## Performance
-
-`capture()` renders a report in ~20 µs for a one-frame error and ~250 µs for a
-three-frame one on a laptop-class machine — this is error handling, so it is
-fast enough that you never think about it. Two things keep the worst case
-bounded:
-
-- **Locals are `repr`-bounded.** A local holding a 100 000-element list costs
-  microseconds and a bounded string (`reprlib`), instead of building a 1.5 MB
-  string only to truncate it. Small values still use the exact, cheapest
-  `repr()`.
-- **No duplicated work.** When an exception has a single frame and no
-  cause/context/group, the report already contains everything the "full chain"
-  section would repeat, so it is skipped (`raise ... from None` counts as no
-  chain — that context is suppressed anyway). The full stdlib chain is rendered
-  whenever it can add information.
-
----
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+- [Framework and logging integration](docs/integration.md)
+- [JSONL schema and migration](docs/jsonl.md)
+- [Contributing and testing](CONTRIBUTING.md)
+- [Release and publishing procedure](docs/releases.md)
+- [Benchmark commands and results](docs/benchmarks.md)

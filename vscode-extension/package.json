@@ -1,0 +1,213 @@
+{
+  "name": "beutilogs",
+  "displayName": "beutilogs — Python Error Inspector",
+  "publisher": "yesss-star",
+  "description": "Browse Python errors, follow JSONL logs and navigate to source.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "icon": "media/icon.png",
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "main": "./dist/src/extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "categories": [
+    "Debuggers"
+  ],
+  "keywords": [
+    "python",
+    "traceback",
+    "jsonl"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/YESSS-STAR/beutilogs.git",
+    "directory": "vscode-extension"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Log discovery and navigation require workspace trust."
+    },
+    "virtualWorkspaces": false
+  },
+  "activationEvents": [
+    "onStartupFinished",
+    "onView:beutilogs.errors"
+  ],
+  "scripts": {
+    "compile": "tsc",
+    "lint": "eslint src test",
+    "test": "npm run compile && node --test dist/test/*.test.js",
+    "test:host": "npm run compile && node dist/test/launch.js",
+    "package": "npm run compile && vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.96.0",
+    "typescript": "^5.8.0",
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^3.7.1",
+    "eslint": "^9.0.0",
+    "typescript-eslint": "^8.0.0"
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "beutilogs",
+          "title": "beutilogs",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "beutilogs": [
+        {
+          "id": "beutilogs.errors",
+          "name": "Error Explorer"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "beutilogs.errors",
+        "contents": "Generate your first Python error with beutilogs.\n[Getting Started](command:beutilogs.gettingStarted)"
+      }
+    ],
+    "commands": [
+      {
+        "command": "beutilogs.openExplorer",
+        "title": "Open Error Explorer",
+        "category": "beutilogs"
+      },
+      {
+        "command": "beutilogs.refresh",
+        "title": "Refresh Logs",
+        "category": "beutilogs",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "beutilogs.openLatest",
+        "title": "Open Latest Error",
+        "category": "beutilogs"
+      },
+      {
+        "command": "beutilogs.copyReport",
+        "title": "Copy Error Report",
+        "category": "beutilogs"
+      },
+      {
+        "command": "beutilogs.export",
+        "title": "Export Errors",
+        "category": "beutilogs"
+      },
+      {
+        "command": "beutilogs.clear",
+        "title": "Clear Displayed Errors",
+        "category": "beutilogs"
+      },
+      {
+        "command": "beutilogs.configure",
+        "title": "Configure Log Files",
+        "category": "beutilogs",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "beutilogs.gettingStarted",
+        "title": "Show Getting Started",
+        "category": "beutilogs"
+      },
+      {
+        "command": "beutilogs.filter",
+        "title": "Search and Filter Errors",
+        "category": "beutilogs",
+        "icon": "$(search)"
+      },
+      {
+        "command": "beutilogs.dismiss",
+        "title": "Dismiss Error",
+        "category": "beutilogs"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "beutilogs.refresh",
+          "when": "view == beutilogs.errors",
+          "group": "navigation@0"
+        },
+        {
+          "command": "beutilogs.filter",
+          "when": "view == beutilogs.errors",
+          "group": "navigation@1"
+        },
+        {
+          "command": "beutilogs.configure",
+          "when": "view == beutilogs.errors",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "beutilogs.copyReport",
+          "when": "view == beutilogs.errors && viewItem == beutilogsEvent"
+        },
+        {
+          "command": "beutilogs.dismiss",
+          "when": "view == beutilogs.errors && viewItem == beutilogsEvent"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "beutilogs",
+      "properties": {
+        "beutilogs.logFiles": {
+          "type": "array",
+          "default": [
+            "beutilogs.jsonl",
+            "logs/beutilogs.jsonl"
+          ],
+          "description": "Workspace-relative JSONL paths or globs.",
+          "items": {
+            "type": "string"
+          },
+          "scope": "resource"
+        },
+        "beutilogs.pathMappings": {
+          "type": "object",
+          "default": {},
+          "description": "Maps logged path prefixes to directories inside the workspace.",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "scope": "resource"
+        },
+        "beutilogs.live": {
+          "type": "boolean",
+          "default": true,
+          "description": "Monitor configured logs for changes."
+        },
+        "beutilogs.notifications": {
+          "type": "boolean",
+          "default": false,
+          "description": "Notify when new log records arrive."
+        },
+        "beutilogs.diagnostics": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show errors appended during this editor session in Problems."
+        },
+        "beutilogs.maxRecords": {
+          "type": "integer",
+          "default": 2000,
+          "description": "Maximum number of indexed records.",
+          "minimum": 100,
+          "maximum": 10000
+        }
+      }
+    }
+  }
+}
