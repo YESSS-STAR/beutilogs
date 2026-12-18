@@ -7,10 +7,10 @@ tag, builds the sdist, wheel and universal VSIX, and publishes the files with
 SHA-256 checksums and generated notes on GitHub Releases.
 
 For PyPI, a project owner configures a Trusted Publisher with GitHub owner
-`YESSS-STAR`, repository `beutilogs`, workflow `release.yml`, and environment
-`pypi`. Configure approvals on the GitHub environment as appropriate. Run
-**Release packages** manually against the reviewed release tag with
-`publish_pypi` enabled. Check `python -m pip install beutilogs==0.2.0` from a
+`YESSS-STAR`, repository `beutilogs`, workflow `pypi.yml`, and environment
+`pypi`. Configure approvals on the GitHub environment as appropriate. Run **Publish to PyPI** from `main` with the reviewed
+GitHub release tag. The workflow verifies the published artifacts against
+the release checksums before uploading. Check `python -m pip install beutilogs==0.2.0` from a
 fresh environment after publication.
 
 For Visual Studio Marketplace, verify ownership of the `yesss-star` publisher

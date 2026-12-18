@@ -2,12 +2,6 @@ name: Release packages
 on:
   push:
     tags: ['v*']
-  workflow_dispatch:
-    inputs:
-      publish_pypi:
-        description: Publish an existing tagged release through PyPI Trusted Publishing
-        type: boolean
-        default: false
 
 permissions:
   contents: read
@@ -43,28 +37,8 @@ jobs:
         with:
           name: beutilogs-distributions
           path: dist/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: python-distributions
-          path: |
-            dist/*.whl
-            dist/*.tar.gz
       - name: Publish GitHub release
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
-
-  pypi:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_pypi && github.ref_type == 'tag'
-    needs: package
-    runs-on: ubuntu-latest
-    environment: pypi
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: python-distributions
-          path: dist
-      - uses: pypa/gh-action-pypi-publish@release/v1
