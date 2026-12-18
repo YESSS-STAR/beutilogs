@@ -1,6 +1,7 @@
 name: CI
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -23,6 +24,11 @@ jobs:
       - run: python -m pytest --cov=beutilogs --cov-report=term-missing
       - run: python -m build
       - run: python -m twine check dist/*
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.python == '3.13'
+        with:
+          name: python-distributions
+          path: dist/
 
   extension:
     strategy:
@@ -52,6 +58,11 @@ jobs:
       - if: runner.os != 'Linux'
         run: npm run test:host
       - run: npm run package
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        with:
+          name: universal-vsix
+          path: vscode-extension/*.vsix
 
   dependency-audit:
     runs-on: ubuntu-latest

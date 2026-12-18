@@ -30,15 +30,15 @@ jobs:
       - run: python -m pytest
       - run: python -m build
       - run: python -m twine check dist/*
-      - run: npm ci && npm test && npm run package -- --out ../dist
+      - run: npm ci && npm run lint && npm test && xvfb-run -a npm run test:host && npm run package -- --out ../dist
         working-directory: vscode-extension
       - run: cd dist && sha256sum *.whl *.tar.gz *.vsix > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: beutilogs-distributions
           path: dist/
-      - name: Publish GitHub release
+      - name: Create draft GitHub release
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --draft --generate-notes

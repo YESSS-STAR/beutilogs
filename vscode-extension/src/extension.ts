@@ -241,8 +241,9 @@ class Inspector implements vscode.TreeDataProvider<Node>, vscode.Disposable {
         const entries = this.model.all();
         const latestTime = entries.at(-1)?.record.time;
         this.view.description = this.filter || latestTime;
+        const groups = new Set(entries.map(entry => entry.group)).size;
         this.view.message = entries.length
-            ? `${entries.length} indexed · ${new Set(entries.map(entry => entry.group)).size} groups`
+            ? `${entries.length} indexed · ${groups} ${groups === 1 ? 'group' : 'groups'}`
             : this.files.size ? 'Waiting for complete JSONL records.' : undefined;
         this.changed.fire(undefined);
         void this.updateDiagnostics();
@@ -401,19 +402,61 @@ class Inspector implements vscode.TreeDataProvider<Node>, vscode.Disposable {
     private report(entry: Entry) {
         const record = entry.record;
         const count = this.model.all().filter(item => item.group === entry.group).length;
+        const where = record.where;
+        const location = where ? [
+            `${where.file}:${where.line}${where.function ? ` in ${where.function}()` : ''}`,
+            `Source confidence: ${where.location_confidence ?? 'legacy record'}`,
+            ...(typeof where.source === 'string' && where.source ? [`${where.line} | ${where.source}`] : []),
+        ] : ['Location unavailable'];
+        const locals = Object.entries(record.locals ?? {}).map(([key, value]) => `${key} = ${value}`);
+        const explanation = record.explanation;
+        const steps: string[] = [];
+        if (explanation && typeof explanation === 'object') {
+            if ('meaning' in explanation && typeof explanation.meaning === 'string') {
+                steps.push(explanation.meaning);
+            }
+            if ('evidence' in explanation && typeof explanation.evidence === 'string') {
+                steps.push(explanation.evidence);
+            }
+            if ('suggestions' in explanation && Array.isArray(explanation.suggestions)) {
+                steps.push(...explanation.suggestions.filter(step => typeof step === 'string').slice(0, 20));
+            }
+        }
         return [
             `${record.type}: ${record.message}`, `Time: ${record.time ?? 'unknown'}`,
             `Occurrences in index: ${count}`, `Fingerprint: ${entry.group}`,
-            '\nLocation', JSON.stringify(record.where ?? null, null, 2),
-            '\nLocals', JSON.stringify(record.locals ?? {}, null, 2),
+            '\nLocation', ...location,
+            ...(steps.length ? ['\nSuggested investigation', ...steps] : []),
+            ...(locals.length ? ['\nLocals', ...locals] : []),
             '\nTraceback', this.traceback(entry),
-            '\nSuggested investigation', JSON.stringify(record.explanation ?? null, null, 2),
         ].join('\n');
     }
 
     private traceback(entry: Entry) {
-        return JSON.stringify({ frames: entry.record.frames ?? [],
-            exception_chain: entry.record.exception_chain ?? [] }, null, 2);
+        const formatFrames = (frames: unknown) => Array.isArray(frames) ? frames.flatMap(frame => {
+            if (!frame || typeof frame.file !== 'string' || !Number.isSafeInteger(frame.line)) {
+                return [];
+            }
+            const name = typeof frame.function === 'string' ? ` in ${frame.function}()` : '';
+            const source = typeof frame.source === 'string' && frame.source ? [`    ${frame.source.trim()}`] : [];
+            return [`  ${frame.file}:${frame.line}${name}`, ...source];
+        }) : [];
+        const lines = formatFrames(entry.record.frames);
+        if (Array.isArray(entry.record.exception_chain)) {
+            for (const node of entry.record.exception_chain) {
+                if (!node || typeof node.relation !== 'string' || !Number.isSafeInteger(node.parent)) {
+                    continue;
+                }
+                if (Number.isSafeInteger(node.reference)) {
+                    lines.push(`  ${node.relation} of #${node.parent}: see #${node.reference}`);
+                } else if (Number.isSafeInteger(node.id) && typeof node.type === 'string' &&
+                           typeof node.message === 'string') {
+                    lines.push(`#${node.id} ${node.relation} of #${node.parent}: ${node.type}: ${node.message}`);
+                    lines.push(...formatFrames(node.frames));
+                }
+            }
+        }
+        return lines.join('\n') || '(No full stack was recorded.)';
     }
 
     private markdown(entry: Entry) {

@@ -3,8 +3,8 @@
 Python and the extension have independent semantic versions. Review tests and
 merge the release changes to `main`. Create and push an annotated tag matching
 the Python version, for example `v0.2.0`. The release workflow validates the
-tag, builds the sdist, wheel and universal VSIX, and publishes the files with
-SHA-256 checksums and generated notes on GitHub Releases.
+tag, builds the sdist, wheel and universal VSIX, and prepares a draft GitHub release with
+SHA-256 checksums and generated notes. Review and publish the draft on GitHub.
 
 For PyPI, a project owner configures a Trusted Publisher with GitHub owner
 `YESSS-STAR`, repository `beutilogs`, workflow `pypi.yml`, and environment

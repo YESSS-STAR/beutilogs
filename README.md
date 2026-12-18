@@ -3,10 +3,8 @@
 ![beutilogs banner](docs/assets/banner.svg)
 
 [![CI](https://github.com/YESSS-STAR/beutilogs/actions/workflows/ci.yml/badge.svg)](https://github.com/YESSS-STAR/beutilogs/actions/workflows/ci.yml)
-[![PyPI](https://img.shields.io/pypi/v/beutilogs)](https://pypi.org/project/beutilogs/)
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue)](pyproject.toml)
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![VSIX releases](https://img.shields.io/github/v/release/YESSS-STAR/beutilogs?label=VSIX%20releases)](https://github.com/YESSS-STAR/beutilogs/releases)
 
 Inspect Python exceptions in your terminal or in VS Code. The Python library
 adds source context, configurable entry-point hooks, and structured JSONL logging.
@@ -67,7 +65,7 @@ Exception messages, arbitrary strings, tags, source and paths can contain secret
 
 ## VS Code
 
-Download the `.vsix` from [GitHub Releases](https://github.com/YESSS-STAR/beutilogs/releases).
+Download the `.vsix` from a published [GitHub release](https://github.com/YESSS-STAR/beutilogs/releases), or build it from the checkout with `npm ci` and `npm run package` from `vscode-extension/`.
 In the Extensions view, open the **…** menu and select **Install from VSIX**.
 The command line equivalent is `code --install-extension beutilogs-0.1.0.vsix`.
 
