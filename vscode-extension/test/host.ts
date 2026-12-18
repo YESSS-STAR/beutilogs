@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { appendFile, rename, writeFile } from 'node:fs/promises';
+import { appendFile, readFile, rename, writeFile } from 'node:fs/promises';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 
@@ -23,8 +23,9 @@ export async function run() {
     assert.ok(folder);
     const log = path.join(folder.uri.fsPath, 'beutilogs.jsonl');
     const uri = vscode.Uri.joinPath(folder.uri, 'app.py');
-    const record = { type: 'KeyError', message: 'missing', event_id: 'first',
-        where: { file: 'app.py', line: 2, function: 'boom' } };
+    const record = JSON.parse((await readFile(log, 'utf8')).trim());
+    assert.equal(record.schema_version, 2);
+    assert.equal(record.type, 'KeyError');
     const line = JSON.stringify(record) + '\n';
     await writeFile(log, 'invalid\n');
     await vscode.commands.executeCommand('beutilogs.refresh');
@@ -34,7 +35,7 @@ export async function run() {
     assert.equal(vscode.window.visibleTextEditors.find(editor => editor.document.uri.toString() === uri.toString())
         ?.selection.start.line, 1);
     assert.ok(vscode.workspace.textDocuments.some(document => document.uri.scheme === 'beutilogs-detail' &&
-        document.getText().includes('KeyError: missing')));
+        document.getText().includes("KeyError: 'key'")));
     await vscode.workspace.getConfiguration('beutilogs').update('diagnostics', false, vscode.ConfigurationTarget.Workspace);
     await until(() => !vscode.languages.getDiagnostics(uri).some(diagnostic => diagnostic.source === 'beutilogs'));
     await vscode.workspace.getConfiguration('beutilogs').update('diagnostics', true, vscode.ConfigurationTarget.Workspace);

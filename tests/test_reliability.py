@@ -162,3 +162,32 @@ def test_generator_protocols(capsys):
     asyncio.run(run())
     result = capsys.readouterr().err
     assert "sync generator" in result and "async generator" in result
+
+
+def test_thread_exception_is_logged(tmp_path):
+    import threading
+
+    path = tmp_path / "thread.jsonl"
+    previous = threading.excepthook
+    undo = beutilogs.install(path=path, console=False)
+    try:
+        def worker():
+            raise RuntimeError("thread failure")
+
+        thread = threading.Thread(target=worker)
+        thread.start()
+        thread.join()
+    finally:
+        undo()
+    assert threading.excepthook is previous
+    assert [record["message"] for record in beutilogs.read_records(path)] == ["thread failure"]
+
+
+def test_large_chain_is_bounded(tmp_path):
+    error = raised()
+    for index in range(100):
+        parent = RuntimeError(str(index))
+        parent.__cause__ = error
+        error = parent
+    data = beutilogs.log(error, tmp_path / "chain.jsonl", console=False)
+    assert len(data["exception_chain"]) == 64

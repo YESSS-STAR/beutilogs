@@ -30,9 +30,12 @@ def _encodable(stream) -> bool:
 
 
 def _width(text: str) -> int:
+    visible = _ANSI.sub("", text)
+    if visible.isascii():
+        return len(visible)
     return sum(0 if unicodedata.combining(char) else
                2 if unicodedata.east_asian_width(char) in ("W", "F") else 1
-               for char in _ANSI.sub("", text))
+               for char in visible)
 
 
 def _box(title: str, lines, color: bool, chars: dict) -> str:
@@ -99,7 +102,9 @@ def render(data, *, color, unicode):
     chars = _UNICODE_GLYPHS if unicode else _ASCII_GLYPHS
     palette = _colors(color)
     width = max(24, min(120, shutil.get_terminal_size(fallback=(100, 24)).columns - 4))
-    title = _clip("beutilogs | " + _clean(data["type"]), width - 1)
+    title = "beutilogs | " + _clean(data["type"])
+    if _width(title) >= width:
+        title = _clip(title, width - 1)
     lines = [_clean(data["type"]), *_clean(data["message"]).splitlines()]
     where = data["where"]
     if where:

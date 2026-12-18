@@ -1,10 +1,12 @@
 """Resolve traceback locations using the saved instruction offset."""
 
+import io
 import linecache
 import os
 import stat
 import sys
 import tokenize
+from functools import lru_cache
 
 
 def _true_lineno(code, offset, fallback):
@@ -13,6 +15,13 @@ def _true_lineno(code, offset, fallback):
             if line and start <= offset < end:
                 return line
     return fallback
+
+
+@lru_cache(maxsize=16)
+def _cached_source(filename, identity):
+    size = identity[-1]
+    with tokenize.open(filename) as source:
+        return source.read(size + 1).split("\n")
 
 
 class SourceResolver:
@@ -32,8 +41,12 @@ class SourceResolver:
             metadata = os.stat(filename)
             if not stat.S_ISREG(metadata.st_mode) or metadata.st_size > 2_000_000:
                 return []
+            if metadata.st_size <= 128_000:
+                identity = (metadata.st_dev, metadata.st_ino, metadata.st_mtime_ns,
+                            metadata.st_ctime_ns, metadata.st_size)
+                return _cached_source(filename, identity)
             with tokenize.open(filename) as source:
-                return source.read(2_000_001).split("\n")
+                return source.read(metadata.st_size + 1).split("\n")
         except (OSError, SyntaxError, UnicodeError):
             return []
 
