@@ -29,6 +29,7 @@ export interface Entry {
     group: string;
     root: string;
     live: boolean;
+    timestamp: number;
 }
 
 const maxLine = 256 * 1024;
@@ -45,8 +46,12 @@ export function parse(line: Buffer): ErrorRecord | undefined {
         if (!value.where || typeof value.where.file !== 'string' ||
             !Number.isSafeInteger(value.where.line) || value.where.line < 1) {
             value.where = null;
-        } else if (typeof value.where.function !== 'string') {
-            delete value.where.function;
+        } else {
+            for (const key of ['function', 'source', 'location_confidence'] as const) {
+                if (typeof value.where[key] !== 'string') {
+                    delete value.where[key];
+                }
+            }
         }
         for (const key of ['time', 'severity', 'event_id', 'fingerprint'] as const) {
             if (typeof value[key] !== 'string') {

@@ -56,7 +56,7 @@ class Inspector implements vscode.TreeDataProvider<Node>, vscode.Disposable {
         };
         command('openExplorer', () => vscode.commands.executeCommand(`${viewId}.focus`));
         command('refresh', () => this.refresh());
-        command('openLatest', () => this.open(this.model.all().at(-1)));
+        command('openLatest', () => this.open(this.model.latest()));
         command('open', (entry: Entry) => this.open(entry));
         command('copyReport', (entry?: Entry) => this.copy(entry));
         command('export', () => this.export());
@@ -443,8 +443,12 @@ class Inspector implements vscode.TreeDataProvider<Node>, vscode.Disposable {
         }) : [];
         const lines = formatFrames(entry.record.frames);
         if (Array.isArray(entry.record.exception_chain)) {
-            for (const node of entry.record.exception_chain) {
-                if (!node || typeof node.relation !== 'string' || !Number.isSafeInteger(node.parent)) {
+            for (const value of entry.record.exception_chain) {
+                if (!value || typeof value !== 'object') {
+                    continue;
+                }
+                const node = value as Record<string, unknown>;
+                if (typeof node.relation !== 'string' || !Number.isSafeInteger(node.parent)) {
                     continue;
                 }
                 if (Number.isSafeInteger(node.reference)) {
@@ -470,7 +474,7 @@ class Inspector implements vscode.TreeDataProvider<Node>, vscode.Disposable {
     }
 
     private async copy(entry?: Entry) {
-        const selected = entry && isEntry(entry) ? entry : this.latest ?? this.model.all().at(-1);
+        const selected = entry && isEntry(entry) ? entry : this.latest ?? this.model.latest();
         if (!selected) {
             return;
         }

@@ -85,3 +85,11 @@ test('model deduplicates, groups, filters, and evicts old events', () => {
     model.removeFile('file');
     assert.equal(model.size, 0);
 });
+
+test('latest entry and group ordering use recorded time across files', () => {
+    const model = new Model();
+    model.add({ ...basic, event_id: 'new', time: '2026-12-19T01:00:00Z' }, 'first', '.', false, 100);
+    model.add({ ...basic, event_id: 'old', time: '2026-12-19T00:00:00Z' }, 'second', '.', false, 100);
+    assert.equal(model.latest()?.id, 'new');
+    assert.deepEqual(model.groups('')[0].map(entry => entry.id), ['new', 'old']);
+});

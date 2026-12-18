@@ -8,13 +8,20 @@ export class Model {
     private bytes = 0;
 
     add(record: ErrorRecord, file: string, root: string, live: boolean, maximum: number) {
-        const json = JSON.stringify(record);
+        let json: string;
+        try {
+            json = JSON.stringify(record);
+        } catch {
+            return false;
+        }
         const id = record.event_id || createHash('sha256').update(json).digest('hex');
         if (this.entries.has(id)) {
             return false;
         }
         const size = Buffer.byteLength(json);
-        this.entries.set(id, { entry: { id, group: fingerprint(record), record, root, live }, file, size });
+        const time = Date.parse(record.time ?? '');
+        const timestamp = Number.isFinite(time) ? time : -Infinity;
+        this.entries.set(id, { entry: { id, group: fingerprint(record), record, root, live, timestamp }, file, size });
         this.bytes += size;
         while (this.entries.size > maximum || this.bytes > maximumBytes) {
             const key = this.entries.keys().next().value;
@@ -55,9 +62,20 @@ export class Model {
         return [...this.entries.values()].map(item => item.entry);
     }
 
+    latest() {
+        let latest: Entry | undefined;
+        for (const { entry } of this.entries.values()) {
+            if (!latest || entry.timestamp >= latest.timestamp) {
+                latest = entry;
+            }
+        }
+        return latest;
+    }
+
     groups(filter: string) {
         const groups = new Map<string, Entry[]>();
-        for (const entry of this.all().reverse()) {
+        const newestFirst = this.all().reverse().sort((a, b) => b.timestamp - a.timestamp);
+        for (const entry of newestFirst) {
             const group = groups.get(entry.group) ?? [];
             group.push(entry);
             groups.set(entry.group, group);
