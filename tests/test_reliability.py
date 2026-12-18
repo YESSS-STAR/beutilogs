@@ -191,3 +191,4 @@ def test_large_chain_is_bounded(tmp_path):
         error = parent
     data = beutilogs.log(error, tmp_path / "chain.jsonl", console=False)
     assert len(data["exception_chain"]) == 64
+    assert data["exception_chain_truncated"] is True

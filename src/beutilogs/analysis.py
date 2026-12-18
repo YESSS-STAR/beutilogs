@@ -65,6 +65,7 @@ def analyse(exc, *, include_locals, local_options, application_dirs, application
     recovered = selected[2].tb_lineno if selected and selected[2].tb_lineno != where["line"] else None
     variables = inspect_locals(selected[2].tb_frame, local_options) if selected and include_locals else {}
     chain = []
+    truncated = False
     seen = {id(exc): 0}
     pending = [(exc, 0)]
     while pending:
@@ -75,9 +76,11 @@ def analyse(exc, *, include_locals, local_options, application_dirs, application
         elif current.__context__ is not None and not current.__suppress_context__:
             edges.append(("context", current.__context__))
         if isinstance(current, _GROUP):
+            truncated |= len(current.exceptions) > 64
             edges.extend(("group", child) for child in current.exceptions[:64])
         for relation, child in edges:
             if len(chain) >= 64:
+                truncated = True
                 break
             index = len(chain) + 1
             reference = seen.get(id(child))
@@ -99,6 +102,7 @@ def analyse(exc, *, include_locals, local_options, application_dirs, application
     return {
         "type": type(exc).__name__, "message": detail, "where": where, "recovered_line": recovered,
         "locals": variables, "frames": [info for _, info, _ in primary], "exception_chain": chain,
+        "exception_chain_truncated": truncated,
         "fingerprint": fingerprint, "explanation": explain(exc, where) if explanations else None,
     }
 

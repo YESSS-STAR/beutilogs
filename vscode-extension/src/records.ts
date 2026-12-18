@@ -20,6 +20,7 @@ export interface ErrorRecord {
     locals?: Record<string, unknown>;
     frames?: unknown[];
     exception_chain?: unknown[];
+    exception_chain_truncated?: boolean;
     explanation?: unknown;
 }
 

@@ -12,7 +12,7 @@ fields. `read_records()` accepts both versions and skips malformed or incomplete
 | `where` | Selected frame or null. Frame fields include file, line, function, source, context and location confidence |
 | `recovered_line` | Original reported line when the instruction offset yields a different line, otherwise null |
 | `frames` | Traceback frames in calling order |
-| `exception_chain` | Parent-linked edges and nodes for explicit causes, visible contexts and group members, with references for repeated exceptions. Up to 64 entries |
+| `exception_chain` | Parent-linked edges and nodes for explicit causes, visible contexts and group members, with references for repeated exceptions. Up to 64 entries, with `exception_chain_truncated` set when additional entries were omitted |
 | `locals` | Redacted display strings by name. Empty on disk unless requested |
 | `explanation` | Local rule output or null |
 | `tags` | Application-provided JSON-compatible metadata |

@@ -460,6 +460,9 @@ class Inspector implements vscode.TreeDataProvider<Node>, vscode.Disposable {
                 }
             }
         }
+        if (entry.record.exception_chain_truncated === true) {
+            lines.push('Additional exception-chain entries were omitted.');
+        }
         return lines.join('\n') || '(No full stack was recorded.)';
     }
 

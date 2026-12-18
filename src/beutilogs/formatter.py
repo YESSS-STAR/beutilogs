@@ -40,7 +40,7 @@ def _width(text: str) -> int:
 
 def _box(title: str, lines, color: bool, chars: dict) -> str:
     width = max([_width(title) + 1] + [_width(l) for l in lines] + [0])
-    head = chars["h"] * (width - _width(title) - 1)
+    head = chars["h"] * (width - _width(title))
     top = (
         f"{_DIM}{chars['tl']}{chars['h']} {_RESET}{_BOLD}{title}{_RESET}{_DIM} {head}{chars['tr']}{_RESET}"
         if color
@@ -137,7 +137,7 @@ def render(data, *, color, unicode):
             output.append("locals:")
             output.extend(f"  {_clean(name)} = {_clean(value)}" for name, value in data["locals"].items())
     if data["explanation"]:
-        output.append(f"Suggested investigation: {data['explanation']['possible_causes'][0]}")
+        output.append(f"Suggested investigation: {data['explanation']['suggestions'][0]}")
     if len(data["frames"]) > 1 or data["exception_chain"]:
         output.append("traceback (full chain):")
         output.extend(_frame_lines(data["frames"]))
@@ -148,6 +148,8 @@ def render(data, *, color, unicode):
             output.append(f"  #{node['id']} {node['relation']} of #{node['parent']}: "
                           f"{_clean(node['type'])}: {_clean(node['message'])}")
             output.extend(_frame_lines(node["frames"]))
+    if data.get("exception_chain_truncated"):
+        output.append("Additional exception-chain entries were omitted (64-entry limit).")
     return "\n".join(output)
 
 
